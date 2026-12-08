@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 from datetime import UTC, datetime
@@ -189,3 +190,45 @@ async def extrair_com_retry(
             )
 
             await aguardar(espera)
+
+
+async def extrair_varios(
+        client,
+        urls,
+        limite,
+        aguardar, 
+        sortear,
+        relogio=agora_utc,
+        orcamento_espera=600,
+):
+    semaforo = asyncio.Semaphore(limite)
+
+    async def extrair_com_vaga(url):
+        async with semaforo:
+            return await extrair_com_retry(
+                client, url, aguardar=aguardar, sortear=sortear,
+                relogio=relogio, orcamento_espera=orcamento_espera,
+            )
+
+    sucessos = {}
+    falhas = {}
+
+    buscas = [extrair_com_vaga(url) for url in urls]
+
+    resultados = await asyncio.gather(
+        *buscas, return_exceptions=True,
+    )
+
+    for url, resultado in zip(urls, resultados):
+        if isinstance(resultado, Exception):
+            falhas[url] = resultado
+        else:
+            sucessos[url] = resultado
+
+    logger.info(
+        "RESULTADOS | Falhas=%s | Sucessos=%s",
+        falhas,
+        sucessos,
+    )
+
+    return sucessos, falhas
