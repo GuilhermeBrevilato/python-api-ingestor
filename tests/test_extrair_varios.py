@@ -20,8 +20,14 @@ def escolher_limite_superior(minimo, maximo):
 def simular_api(request):
     return httpx.Response(200, json={"origem": str(request.url)})
 
-async def cenario():
-    transporte = httpx.MockTransport(simular_api)
+def simular_api_com_falha_em_b(request):
+    if str(request.url) == "https://api.exemplo.test/b":
+        return httpx.Response(404)
+
+    return httpx.Response(200, json={"origem": str(request.url)})
+
+async def cenario(api):
+    transporte = httpx.MockTransport(api)
     async with httpx.AsyncClient(transport=transporte) as client:
         return await extrair_varios(
             client,
@@ -33,7 +39,7 @@ async def cenario():
 
 def test_todas_as_urls_voltam_com_o_seu_dado():
     # Executar
-    sucessos, falhas = asyncio.run(cenario())
+    sucessos, falhas = asyncio.run(cenario(simular_api))
 
     # Conferir
     assert sucessos == {
@@ -41,4 +47,18 @@ def test_todas_as_urls_voltam_com_o_seu_dado():
         "https://api.exemplo.test/b": {"origem": "https://api.exemplo.test/b"},
         "https://api.exemplo.test/c": {"origem": "https://api.exemplo.test/c"},
     }
-    assert falhas == {}
+    assert falhas == {} # 1. só a b falhou?
+
+def test_uma_url_falhando_nao_derruba_as_outras():
+    # executar
+    sucessos, falhas = asyncio.run(cenario(simular_api_com_falha_em_b))
+
+    # conferir
+    assert sucessos == {
+        "https://api.exemplo.test/a": {"origem": "https://api.exemplo.test/a"},
+        "https://api.exemplo.test/c": {"origem": "https://api.exemplo.test/c"},
+    }
+
+    assert list(falhas) == ["https://api.exemplo.test/b"]
+    assert isinstance(falhas["https://api.exemplo.test/b"], httpx.HTTPStatusError)
+    assert falhas["https://api.exemplo.test/b"].response.status_code == 404
