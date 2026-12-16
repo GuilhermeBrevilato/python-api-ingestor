@@ -226,9 +226,10 @@ async def extrair_varios(
             sucessos[url] = resultado
 
     logger.info(
-        "RESULTADOS | Falhas=%s | Sucessos=%s",
-        falhas,
-        sucessos,
+        "EXTRAÇÃO EM LOTE CONCLUÍDA | total=%d | sucessos=%d | falhas=%d",
+        len(urls),
+        len(sucessos),
+        len(falhas),
     )
 
     return sucessos, falhas
