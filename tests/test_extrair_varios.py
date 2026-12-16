@@ -47,13 +47,13 @@ def test_todas_as_urls_voltam_com_o_seu_dado():
         "https://api.exemplo.test/b": {"origem": "https://api.exemplo.test/b"},
         "https://api.exemplo.test/c": {"origem": "https://api.exemplo.test/c"},
     }
-    assert falhas == {} # 1. só a b falhou?
+    assert falhas == {}
 
 def test_uma_url_falhando_nao_derruba_as_outras():
-    # executar
+    # Executar
     sucessos, falhas = asyncio.run(cenario(simular_api_com_falha_em_b))
 
-    # conferir
+    # Conferir
     assert sucessos == {
         "https://api.exemplo.test/a": {"origem": "https://api.exemplo.test/a"},
         "https://api.exemplo.test/c": {"origem": "https://api.exemplo.test/c"},
