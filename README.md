@@ -26,9 +26,10 @@ Cada cenário confere quantas chamadas o cliente fez e quanto tempo esperou.
 
 ## Estrutura
 
-- `src/ingestor/cliente_http.py`: o cliente HTTP, com as regras de retry e espera.
+- `src/ingestor/cliente_http.py`: o cliente HTTP, com as regras de retry, espera e concorrência.
 - `src/ingestor/exceptions.py`: os erros próprios do projeto.
 - `tests/test_retry.py`: os cenários de teste do retry.
+- `tests/test_extrair_varios.py`: os cenários de teste da concorrência.
 
 ## O que já funciona
 
@@ -42,6 +43,10 @@ Cada cenário confere quantas chamadas o cliente fez e quanto tempo esperou.
   tempo real.
 - Limite de espera: se o servidor pedir para esperar mais que o orçamento (600 segundos
   por padrão), o cliente interrompe a extração com um erro claro, em vez de ficar parado.
+- Busca de vários endereços ao mesmo tempo (`extrair_varios`), com limite de concorrência
+  escolhido por quem chama. Cada endereço mantém o seu próprio retry, backoff e Retry-After.
+- Uma falha não derruba as outras: o resultado separa os sucessos (com os dados) e as falhas
+  (com o erro), por endereço. O log registra só as quantidades, sem os dados das respostas.
 
 ## Documentação
 

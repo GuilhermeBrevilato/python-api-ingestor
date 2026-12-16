@@ -1,8 +1,27 @@
 # Fluxo de decisão do cliente HTTP: quando repetir, quanto esperar e quando desistir.
 
-Código: `src/ingestor/cliente_http.py`. Testes: `tests/test_retry.py`.
+Código: `src/ingestor/cliente_http.py`. Testes: `tests/test_retry.py` e `tests/test_extrair_varios.py`.
 
 # Caixas em âmbar = mudanças da unidade 10B (a implementar).
+
+## Nível do lote: vários endereços ao mesmo tempo (`extrair_varios`)
+
+```mermaid
+flowchart TD
+    A["Lista de URLs + limite"] --> B["Cria um Semaphore(limite)"]
+    B --> C["Uma busca por URL<br/>(extrair_com_vaga)"]
+    C --> D{"Tem vaga livre?"}
+    D -->|"não"| E["Espera uma vaga"]
+    E --> D
+    D -->|"sim"| F[["extrair_com_retry(url)<br/>retry, backoff e Retry-After<br/>(nível macro, abaixo)"]]
+    F --> G["Devolve a vaga"]
+    G --> H["gather com return_exceptions=True<br/>junta os resultados na ordem das URLs"]
+    H --> I{"Resultado é um erro?"}
+    I -->|"sim"| J["falhas[url] = erro"]
+    I -->|"não"| K["sucessos[url] = dados"]
+    J --> L(["Log com as quantidades<br/>e devolve sucessos e falhas"])
+    K --> L
+```
 
 ## Nível macro: a decisão de repetir (`extrair_com_retry`)
 
@@ -59,3 +78,6 @@ flowchart TD
 - `Retry-After: 0` em segundos é instrução explícita do servidor: honrar.
 - Data vencida não é "tente agora": é valor velho ou relógio divergente. Devolve `None` e o macro usa backoff com jitter, que evita retries sincronizados.
 - Orçamento: a espera pedida pelo `Retry-After` é limitada pelo parâmetro `orcamento_espera`, com padrão de 600 segundos. Pedido acima disso interrompe a extração com `EsperaExcedeOrcamento`. O backoff tem teto próprio (`espera_maxima`).
+- O limite controla quantas buscas acontecem **ao mesmo tempo**, não quantas por segundo.
+- Os resultados voltam na ordem das URLs. Uma falha vira item de `falhas`, sem interromper o lote.
+- Limite conhecido: a vaga do semáforo fica ocupada também durante as esperas do retry. A melhoria está registrada no ING-18.
