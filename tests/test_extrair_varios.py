@@ -62,3 +62,20 @@ def test_uma_url_falhando_nao_derruba_as_outras():
     assert list(falhas) == ["https://api.exemplo.test/b"]
     assert isinstance(falhas["https://api.exemplo.test/b"], httpx.HTTPStatusError)
     assert falhas["https://api.exemplo.test/b"].response.status_code == 404
+
+def test_nunca_passa_do_limite_de_concorrencia():
+    # Preparar
+    placar = {"agora": 0, "pico": 0}
+
+    async def simular_api_lenta(request):
+        placar["agora"] += 1
+        placar["pico"] = max(placar["pico"], placar["agora"])
+        await asyncio.sleep(0.01)
+        placar["agora"] -= 1
+        return httpx.Response(200, json={"origem": str(request.url)})
+
+    # Executar
+    asyncio.run(cenario(simular_api_lenta))
+
+    # Conferir
+    assert placar["pico"] == 2
