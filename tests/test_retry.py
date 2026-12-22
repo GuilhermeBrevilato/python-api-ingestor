@@ -104,3 +104,22 @@ def test_retry_after_acima_do_orcamento_interrompe_com_erro():
     # Conferir
     assert chamadas == [429]
     assert esperas == []
+
+def test_retry_after_em_segundos_espera_o_tempo_pedido():
+    # Preparar
+    chamadas, esperas = [], []
+
+    # Executar
+    dados = asyncio.run(
+        executar(
+            [429, 200],
+            "5",
+            chamadas,
+            esperas,
+        )
+    )
+    # Conferir
+    assert dados == DADOS_OK
+    assert chamadas == [429, 200]
+    assert esperas == [5]
+
