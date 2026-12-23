@@ -4,6 +4,7 @@ version = "0.0.1"
 requires-python = ">=3.11"
 dependencies = [
     "httpx",
+    "pydantic>=2,<3",
 ]
 
 [project.optional-dependencies]
